@@ -49,7 +49,6 @@ func newLedgerRenderer(output io.Writer, opts ...tea.ProgramOption) *LedgerRende
 	program := tea.NewProgram(
 		model,
 		append([]tea.ProgramOption{
-			// A failed sink write is dropped like in every other renderer, so it must not reach Run's error.
 			tea.WithOutput(newSink(output)),
 			tea.WithInput(nil),
 			tea.WithoutSignalHandler(),
@@ -76,7 +75,7 @@ func (sink sinkWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// sinkFile is sinkWriter for a terminal file: Read, Close and Fd pass through
+// sinkFile is sinkWriter for a term.File: Read, Close and Fd pass through
 // so bubbletea still detects and sizes the terminal.
 type sinkFile struct{ term.File }
 
@@ -85,7 +84,7 @@ func (sink sinkFile) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// newSink wraps output so its write errors are dropped. A terminal file keeps
+// newSink wraps output so its write errors are dropped. A term.File keeps
 // the term.File surface bubbletea asserts for TTY detection; the assertion is
 // a capability check, not a terminal check.
 func newSink(output io.Writer) io.Writer {

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -204,7 +205,22 @@ func TestLedgerFinalizeSucceedsAfterCleanRun(t *testing.T) {
 // TestLedgerFinalizeDropsSinkWriteError pins that a failed sink write does not
 // fail the run: the ledger follows the drop policy of the other renderers.
 func TestLedgerFinalizeDropsSinkWriteError(t *testing.T) {
-	renderer := NewLedgerRenderer(failingWriter{err: errors.New("output closed")})
+	writer := &failingWriter{err: errors.New("output closed")}
+	renderer := NewLedgerRenderer(writer)
+	renderer.Consume(PhaseStart{Path: []string{"copy"}, Total: 1, Unit: UnitFiles, At: time.Now()})
+	renderer.Consume(Done{})
+
+	require.NoError(t, renderer.Finalize())
+	assert.Positive(t, writer.writes.Load(), "the renderer never attempted a write")
+}
+
+// TestLedgerFinalizeDropsFileSinkWriteError pins the same drop policy for an
+// output that is a term.File, which takes the sinkFile path.
+func TestLedgerFinalizeDropsFileSinkWriteError(t *testing.T) {
+	file, err := os.Create(filepath.Join(t.TempDir(), "sink"))
+	require.NoError(t, err)
+	require.NoError(t, file.Close())
+	renderer := NewLedgerRenderer(file)
 	renderer.Consume(PhaseStart{Path: []string{"copy"}, Total: 1, Unit: UnitFiles, At: time.Now()})
 	renderer.Consume(Done{})
 
@@ -216,7 +232,7 @@ func TestLedgerFinalizeDropsSinkWriteError(t *testing.T) {
 func TestLedgerFinalizeSurfacesRunErrorWithFailingSink(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	renderer := newLedgerRenderer(failingWriter{err: errors.New("output closed")}, tea.WithContext(ctx))
+	renderer := newLedgerRenderer(&failingWriter{err: errors.New("output closed")}, tea.WithContext(ctx))
 
 	assert.ErrorIs(t, renderer.Finalize(), tea.ErrProgramKilled)
 }
@@ -237,10 +253,16 @@ func TestNewSinkKeepsTerminalFileSurface(t *testing.T) {
 	assert.False(t, ok)
 }
 
-// failingWriter rejects every write with err.
-type failingWriter struct{ err error }
+// failingWriter rejects every write with err and counts the attempts.
+type failingWriter struct {
+	err    error
+	writes atomic.Int64
+}
 
-func (writer failingWriter) Write([]byte) (int, error) { return 0, writer.err }
+func (writer *failingWriter) Write([]byte) (int, error) {
+	writer.writes.Add(1)
+	return 0, writer.err
+}
 
 // frameWatcher captures everything the renderer writes and closes painted the
 // first time the captured bytes contain marker.
