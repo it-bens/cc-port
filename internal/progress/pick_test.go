@@ -35,7 +35,12 @@ func TestPickChoosesNullWhenQuiet(t *testing.T) {
 
 func TestPickChoosesLedgerOnTTY(t *testing.T) {
 	forceTTY(t, true)
-	renderer, _ := Pick(Selection{})
+	// A nil *os.File would reach the renderer as a non-nil io.Writer, and
+	// Finalize would report the failed write to it.
+	output, err := os.CreateTemp(t.TempDir(), "ledger-output")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = output.Close() })
+	renderer, _ := Pick(Selection{Output: output})
 	ledger, ok := renderer.(*LedgerRenderer)
 	require.True(t, ok, "expected *LedgerRenderer, got %T", renderer)
 	assert.NoError(t, ledger.Finalize())
