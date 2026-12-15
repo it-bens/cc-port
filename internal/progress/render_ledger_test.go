@@ -197,9 +197,9 @@ func TestLedgerFinalizeSucceedsAfterCleanRun(t *testing.T) {
 	assert.NoError(t, renderer.Finalize())
 }
 
-// TestLedgerFinalizeReturnsOutputWriteError pins that the first output write
-// failure reaches the caller: bubbletea returns it from Run, and Finalize passes
-// it on so the command reports a failed render instead of succeeding silently.
+// TestLedgerFinalizeReturnsOutputWriteError pins that an output write failure
+// reaches the caller: bubbletea returns it from Run, and Finalize passes it on
+// so the command reports a failed render instead of succeeding silently.
 func TestLedgerFinalizeReturnsOutputWriteError(t *testing.T) {
 	errWrite := errors.New("output closed")
 	renderer := NewLedgerRenderer(failingWriter{err: errWrite})
