@@ -63,6 +63,6 @@ The cancellation seam closes the `/dev/tty` handle when `ctx.Done` fires, which 
 
 `env_test.go` covers env reads via `t.Setenv`.
 
-`resolver_test.go` covers every layering and precedence scenario, the incomplete-error path, the prompt-cancellation path, and the SDK-fallback path. Tests use a `fakePrompter` constructed inline because tests live in `package credentials` (the carve-out from the writing-tests skill: the prompt-injection seam cannot be observed externally without widening the public API).
+`resolver_test.go` covers every layering and precedence scenario, the incomplete-error path, the prompt-cancellation path, and the SDK-fallback path. Tests use a `fakePrompter` constructed inline because tests live in `package credentials`. They are internal tests because the prompt-injection seam cannot be observed from outside the package without widening the public API.
 
 The real `osTTYPrompter` is not unit-tested: CI has no `/dev/tty`. Interactive smoke testing is the only coverage.

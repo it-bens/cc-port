@@ -1126,7 +1126,9 @@ The setup, run and cleanup order and the exit code rule come from
 When no template is installed,
 `SetupFixture` fails the test instead of staging on the fly. `CopyTemplate(dir)`
 copies the installed template into a caller-chosen directory, so a
-once-function building a package-wide fixture can stage its home from it. `codextest`
+once-function building a package-wide fixture can stage its home from it.
+Such a builder follows the `sync.OnceValues` rule at the `StageFixture`
+entry of `internal/tool/claude/claudetest/README.md` §Public API. `codextest`
 does not import this package, because this package's own tests import it.
 `SetupFixture(t) string` therefore returns the copied directory,
 which is both the codex home and the SQLite directory, and callers build

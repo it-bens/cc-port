@@ -34,25 +34,34 @@ func (m *MaterializeStage) Open(_ context.Context, upstream View) (View, Meta, i
 	}
 	tempPath := temp.Name()
 	if err := os.Chmod(tempPath, 0o600); err != nil {
-		_ = temp.Close()
-		_ = os.Remove(tempPath)
-		return View{}, Meta{}, nil, fmt.Errorf("materialize: chmod tempfile %s: %w", tempPath, err)
+		return View{}, Meta{}, nil, errors.Join(
+			fmt.Errorf("materialize: chmod tempfile %s: %w", tempPath, err),
+			discardTempfile(temp, tempPath),
+		)
 	}
 	if _, err := io.Copy(temp, upstream.Reader); err != nil {
-		_ = temp.Close()
-		_ = os.Remove(tempPath)
-		return View{}, Meta{}, nil, fmt.Errorf("materialize: drain bytes: %w", err)
+		return View{}, Meta{}, nil, errors.Join(
+			fmt.Errorf("materialize: drain bytes: %w", err),
+			discardTempfile(temp, tempPath),
+		)
 	}
 	info, err := temp.Stat()
 	if err != nil {
-		_ = temp.Close()
-		_ = os.Remove(tempPath)
-		return View{}, Meta{}, nil, fmt.Errorf("materialize: stat tempfile %s: %w", tempPath, err)
+		return View{}, Meta{}, nil, errors.Join(
+			fmt.Errorf("materialize: stat tempfile %s: %w", tempPath, err),
+			discardTempfile(temp, tempPath),
+		)
 	}
 	return View{Reader: temp, ReaderAt: temp, Size: info.Size()},
 		Meta{},
 		&tempfileCloser{file: temp, path: tempPath},
 		nil
+}
+
+// discardTempfile closes and removes a tempfile abandoned on an error path,
+// returning both failures joined.
+func discardTempfile(temp *os.File, path string) error {
+	return errors.Join(temp.Close(), os.Remove(path))
 }
 
 // Name implements ReaderStage.

@@ -914,8 +914,7 @@ func (workspace *Workspace) updateStateDatabase(
 	}
 	matched, err = commitStateDatabaseUpdates(ctx, database, path, sidecars, rearm)
 	if err != nil {
-		_ = database.Close()
-		return nil, "", err
+		return nil, "", errors.Join(err, database.Close())
 	}
 	if err := workspace.checkpointAfterCommit(database, ctx); err != nil {
 		warning = fmt.Sprintf("could not checkpoint %s after commit: %v", path, err)

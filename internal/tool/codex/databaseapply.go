@@ -120,8 +120,7 @@ func startDatabaseRewrites(
 		}
 		transaction, err := database.Begin(ctx)
 		if err != nil {
-			_ = database.Close()
-			return nil, 0, fmt.Errorf("begin %s: %w", path, err)
+			return nil, 0, errors.Join(fmt.Errorf("begin %s: %w", path, err), database.Close())
 		}
 		pending := &databaseRewrite{
 			path: path, database: database, transaction: transaction,
