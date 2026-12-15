@@ -197,6 +197,23 @@ func TestLedgerFinalizeSucceedsAfterCleanRun(t *testing.T) {
 	assert.NoError(t, renderer.Finalize())
 }
 
+// TestLedgerFinalizeReturnsOutputWriteError pins that an output write failure
+// reaches the caller: bubbletea returns it from Run, and Finalize passes it on
+// so the command reports a failed render instead of succeeding silently.
+func TestLedgerFinalizeReturnsOutputWriteError(t *testing.T) {
+	errWrite := errors.New("output closed")
+	renderer := NewLedgerRenderer(failingWriter{err: errWrite})
+	renderer.Consume(PhaseStart{Path: []string{"copy"}, Total: 1, Unit: UnitFiles, At: time.Now()})
+	renderer.Consume(Done{})
+
+	assert.ErrorIs(t, renderer.Finalize(), errWrite)
+}
+
+// failingWriter rejects every write with err.
+type failingWriter struct{ err error }
+
+func (writer failingWriter) Write([]byte) (int, error) { return 0, writer.err }
+
 // frameWatcher captures everything the renderer writes and closes painted the
 // first time the captured bytes contain marker.
 type frameWatcher struct {
