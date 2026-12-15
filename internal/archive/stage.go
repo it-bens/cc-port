@@ -1,6 +1,7 @@
 package archive
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -166,11 +167,10 @@ func streamToPath(path string, entry Entry, resolutions map[string]string, perm 
 	if err != nil {
 		return 0, fmt.Errorf("create staging temp %q: %w", path, err)
 	}
-	defer func() { _ = writer.Close() }()
 
 	bytesRead, err := streamEntry(entry, writer, resolutions)
 	if err != nil {
-		return bytesRead, err
+		return bytesRead, errors.Join(err, writer.Close())
 	}
 	if err := writer.Close(); err != nil {
 		return bytesRead, fmt.Errorf("close staging temp %q: %w", path, err)

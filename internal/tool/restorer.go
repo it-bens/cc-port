@@ -98,13 +98,17 @@ func (restorer *Restorer) registerSibling(path string, mode os.FileMode, modTime
 		return fmt.Errorf("create rollback snapshot %s: %w", sibling, err)
 	}
 	if _, err := io.Copy(destination, source); err != nil {
-		_ = destination.Close()
-		_ = os.Remove(sibling)
-		return fmt.Errorf("copy %s to rollback snapshot %s: %w", path, sibling, err)
+		return errors.Join(
+			fmt.Errorf("copy %s to rollback snapshot %s: %w", path, sibling, err),
+			destination.Close(),
+			os.Remove(sibling),
+		)
 	}
 	if err := destination.Close(); err != nil {
-		_ = os.Remove(sibling)
-		return fmt.Errorf("close rollback snapshot %s: %w", sibling, err)
+		return errors.Join(
+			fmt.Errorf("close rollback snapshot %s: %w", sibling, err),
+			os.Remove(sibling),
+		)
 	}
 
 	restorer.restores = append(restorer.restores, func() error {
