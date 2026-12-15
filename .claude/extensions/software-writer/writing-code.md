@@ -15,7 +15,7 @@
   | Compute the on-disk encoded directory for a project path | `claude.EncodePath(path)` directly | `tool.ResolveProjectPath(path)` first, then `claude.EncodePath` | Resolve symlinks before encoding; read `internal/tool/claude/README.md` §Path encoding. |
   | Resolve a destination through symlinks before file operations | `filepath.EvalSymlinks` on the full path | `fsutil.ResolveExistingAncestor` (absolute input only; panics on a relative path) | Resolves the closest existing ancestor; read `internal/fsutil/README.md` §Absolute-path contract for ResolveExistingAncestor. |
   | Write one file atomically | `os.WriteFile`, `os.Create` plus write | `rewrite.SafeWriteFile` | Write-then-rename; read `internal/rewrite/README.md` §Public API. |
-  | Promote several staged files or a staged directory with rollback | Sequential `os.Rename` | `rewrite.SafeRenamePromoter` (`StageFile`, `Promote`, `Rollback`); `rewrite.PromoteDir` for a directory | All-or-nothing promotion; read `internal/rewrite/README.md` §Public API and §Directory promotion. |
+  | Promote several staged files or a staged directory with rollback | Sequential `os.Rename` | `rewrite.SafeRenamePromoter` (`StageFile`, `Promote`, `Rollback`); `rewrite.PromoteDir` for a directory | Rolls back already-promoted files on failure and joins a rollback error into the return; read `internal/rewrite/README.md` §Public API and §Directory promotion. |
   | Hold the apply lock for a mutating command | `flock` directly, an ad-hoc lockfile | `lock.WithLock`, or `lock.Acquire` with `lock.WitnessFor` and `lock.RecheckActiveWriters` | Witness before flock; read `internal/lock/README.md` §Concurrency guard. |
   | Copy a directory tree | `filepath.Walk` plus `os.ReadFile` | `fsutil.CopyDir` | Symlinks replicated, never followed; read `internal/fsutil/README.md` §Symlink replication for CopyDir. |
 - `code.di_pattern` = Read `docs/design-rules.md` §Plug an injectable dependency into a function. The composition root is `cmd/cc-port` (`newToolSet` in `cmd/cc-port/tools.go`); stream rules: `cmd/cc-port/README.md` §Stream routing.
@@ -29,7 +29,6 @@
   - A file that may carry secrets (history, `~/.claude.json`, transcripts, archives) written with `0o644`: read `docs/design-rules.md` §Write a command body that mutates user state.
   - `claude.EncodePath` output decoded, normalized or assumed unique: read `internal/tool/claude/README.md` §Path encoding.
   - A package-level flag variable shared across command constructors, or a branch on a tool's name in a generic command package: read `cmd/cc-port/README.md` §Constructor isolation and `docs/architecture.md` §The tool contract.
-  - Before writing code for a task `docs/design-rules.md` covers, read its matching section.
 - `code.comment_enforcement` = revive's `exported` rule (default rules enabled in `.golangci.yml`) requires a doc comment on every exported symbol; never delete one.
 - `comments.preserve_patterns` =
   - `//go:build` constraint lines
@@ -50,11 +49,13 @@
   | Module `AGENTS.md` and root `AGENTS.md` | pointer map into the adjacent README (root: cross-module map) | built-in pointer skeleton | enforced |
   | `CLAUDE.md` companions | nothing: a one-line `@AGENTS.md` include; the root `CLAUDE.md` additionally carries the skill-invocation table | single line (root: line plus table) | exempt (structural include) |
 
-## Pre-Step-2
+## Pre-Step-3
+
+Before writing code for a task `docs/design-rules.md` covers, read its matching section.
 
 Before encoding an assumption about Codex behavior (rollout line shape, state-database schema or column meaning, memories baseline, path normalization), read `docs/architecture.md` §Codex upstream reference (cross-cutting) and consult `.reference/codex` as it directs.
 
-Before encoding an assumption about how Claude Code writes files (locks, appends, atomicity, path encoding), read `docs/claude-code-behavior.md` and use a measured result from it.
+Before encoding an assumption about how Claude Code writes files (locks, appends, atomicity), read `docs/claude-code-behavior.md` and use a measured result from it.
 
 ## Post-Step-5
 

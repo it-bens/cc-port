@@ -1,7 +1,7 @@
 ## Named-value assignments
 
 - `project.stacks` = `go` (single stack; `go.mod`, Go 1.26)
-- `tests.frameworks` = Read `DEVELOPMENT.md` §Tests and lint for the runners and build tags. `require` for preconditions, `assert` for behavioral claims after the act. Test-only libraries: `go-cmp`, `teatest`, `charmbracelet/x/ansi`, `gocloud.dev/blob/memblob`, `internal/progress/progresstest`.
+- `tests.frameworks` = stdlib `testing` with testify (`github.com/stretchr/testify`); runner `go test`. Read `DEVELOPMENT.md` §Tests and lint for the build tags and the `make` runners. `require` for preconditions, `assert` for behavioral claims after the act. Test-only libraries: `go-cmp`, `teatest`, `charmbracelet/x/ansi`, `gocloud.dev/blob/memblob`, `internal/progress/progresstest`.
 - `tests.skip_subjects` =
   - `internal/credentials/prompt.go`
   - `internal/tool/codex/codexschema/**`
