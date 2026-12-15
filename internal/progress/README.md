@@ -78,6 +78,7 @@ The Ledger owns the only event channel, so backpressure is possible there and no
 
 - Verbose and debug `Detail` events drop on a full Ledger channel so the work goroutine never blocks on cosmetic output.
 - `PhaseStart`, `PhaseAdvance`, `PhaseEnd`, `Warning`, and all terminal events block on a full Ledger channel until consumed.
+- A failed write to the progress sink is dropped by every renderer, the Ledger included: it wraps its output so bubbletea never receives the write error. Every other program run error still surfaces from `Finalize`.
 - Stream, JSON, and Null serialize every `Consume` through a mutex and never drop. They have no channel and no backpressure.
 
 #### Refused

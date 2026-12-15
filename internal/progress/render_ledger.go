@@ -10,6 +10,7 @@ import (
 	"charm.land/bubbles/v2/progress"
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/term"
 )
 
 // ledgerChannelDepth is the buffer of the Consume->program channel. Verbose
@@ -48,7 +49,7 @@ func newLedgerRenderer(output io.Writer, opts ...tea.ProgramOption) *LedgerRende
 	program := tea.NewProgram(
 		model,
 		append([]tea.ProgramOption{
-			tea.WithOutput(output),
+			tea.WithOutput(newSink(output)),
 			tea.WithInput(nil),
 			tea.WithoutSignalHandler(),
 		}, opts...)...,
@@ -63,6 +64,34 @@ func newLedgerRenderer(output io.Writer, opts ...tea.ProgramOption) *LedgerRende
 		renderer.runErr = err
 	}()
 	return renderer
+}
+
+// sinkWriter discards the inner writer's error so bubbletea never sees a failed
+// sink write.
+type sinkWriter struct{ io.Writer }
+
+func (sink sinkWriter) Write(p []byte) (int, error) {
+	_, _ = sink.Writer.Write(p)
+	return len(p), nil
+}
+
+// sinkFile is sinkWriter for a term.File: Read, Close and Fd pass through
+// so bubbletea still detects and sizes the terminal.
+type sinkFile struct{ term.File }
+
+func (sink sinkFile) Write(p []byte) (int, error) {
+	_, _ = sink.File.Write(p)
+	return len(p), nil
+}
+
+// newSink wraps output so its write errors are dropped. A term.File keeps
+// the term.File surface bubbletea asserts for TTY detection; the assertion is
+// a capability check, not a terminal check.
+func newSink(output io.Writer) io.Writer {
+	if file, ok := output.(term.File); ok {
+		return sinkFile{File: file}
+	}
+	return sinkWriter{Writer: output}
 }
 
 // Consume applies the drop policy: verbose/debug Detail events are dropped on
@@ -86,7 +115,7 @@ func (renderer *LedgerRenderer) Consume(event Event) {
 }
 
 // Finalize closes the event channel, waits for the program goroutine to exit,
-// and returns the program's run error.
+// and returns the program's run error. Sink write errors are not part of it.
 func (renderer *LedgerRenderer) Finalize() error {
 	close(renderer.events)
 	<-renderer.done

@@ -2,15 +2,20 @@ package progress
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 	teatest "github.com/charmbracelet/x/exp/teatest/v2"
+	"github.com/charmbracelet/x/term"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -197,22 +202,67 @@ func TestLedgerFinalizeSucceedsAfterCleanRun(t *testing.T) {
 	assert.NoError(t, renderer.Finalize())
 }
 
-// TestLedgerFinalizeReturnsOutputWriteError pins that an output write failure
-// reaches the caller: bubbletea returns it from Run, and Finalize passes it on
-// so the command reports a failed render instead of succeeding silently.
-func TestLedgerFinalizeReturnsOutputWriteError(t *testing.T) {
-	errWrite := errors.New("output closed")
-	renderer := NewLedgerRenderer(failingWriter{err: errWrite})
+// TestLedgerFinalizeDropsSinkWriteError pins that a failed sink write does not
+// fail the run: the ledger follows the drop policy of the other renderers.
+func TestLedgerFinalizeDropsSinkWriteError(t *testing.T) {
+	writer := &failingWriter{err: errors.New("output closed")}
+	renderer := NewLedgerRenderer(writer)
 	renderer.Consume(PhaseStart{Path: []string{"copy"}, Total: 1, Unit: UnitFiles, At: time.Now()})
 	renderer.Consume(Done{})
 
-	assert.ErrorIs(t, renderer.Finalize(), errWrite)
+	require.NoError(t, renderer.Finalize())
+	assert.Positive(t, writer.writes.Load(), "the renderer never attempted a write")
 }
 
-// failingWriter rejects every write with err.
-type failingWriter struct{ err error }
+// TestLedgerFinalizeDropsFileSinkWriteError pins the same drop policy for an
+// output that is a term.File, which takes the sinkFile path.
+func TestLedgerFinalizeDropsFileSinkWriteError(t *testing.T) {
+	file, err := os.Create(filepath.Join(t.TempDir(), "sink"))
+	require.NoError(t, err)
+	require.NoError(t, file.Close())
+	renderer := NewLedgerRenderer(file)
+	renderer.Consume(PhaseStart{Path: []string{"copy"}, Total: 1, Unit: UnitFiles, At: time.Now()})
+	renderer.Consume(Done{})
 
-func (writer failingWriter) Write([]byte) (int, error) { return 0, writer.err }
+	assert.NoError(t, renderer.Finalize())
+}
+
+// TestLedgerFinalizeSurfacesRunErrorWithFailingSink pins that dropping sink
+// write errors does not hide other program failures.
+func TestLedgerFinalizeSurfacesRunErrorWithFailingSink(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	renderer := newLedgerRenderer(&failingWriter{err: errors.New("output closed")}, tea.WithContext(ctx))
+
+	assert.ErrorIs(t, renderer.Finalize(), tea.ErrProgramKilled)
+}
+
+// TestNewSinkKeepsTerminalFileSurface pins that a file output stays a
+// term.File with its descriptor, which bubbletea needs for TTY detection, and
+// that a plain writer does not become one.
+func TestNewSinkKeepsTerminalFileSurface(t *testing.T) {
+	file, err := os.Create(filepath.Join(t.TempDir(), "sink"))
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = file.Close() })
+
+	wrapped, ok := newSink(file).(term.File)
+	require.True(t, ok)
+	assert.Equal(t, file.Fd(), wrapped.Fd())
+
+	_, ok = newSink(&bytes.Buffer{}).(term.File)
+	assert.False(t, ok)
+}
+
+// failingWriter rejects every write with err and counts the attempts.
+type failingWriter struct {
+	err    error
+	writes atomic.Int64
+}
+
+func (writer *failingWriter) Write([]byte) (int, error) {
+	writer.writes.Add(1)
+	return 0, writer.err
+}
 
 // frameWatcher captures everything the renderer writes and closes painted the
 // first time the captured bytes contain marker.
