@@ -126,7 +126,7 @@ func (o *s3Opener) OpenBucketURL(ctx context.Context, u *url.URL) (*blob.Bucket,
 	bucket, err := s3blob.OpenBucket(ctx, client, u.Host, &s3blob.Options{
 		EncryptionType:  awstypes.ServerSideEncryption(options.encryptionType),
 		KMSEncryptionID: options.kmsKeyID,
-		// The upload manager ignores the client config, so s3blob needs the setting passed explicitly.
+		// The upload manager ignores the client's checksum setting, so s3blob needs it passed explicitly.
 		RequestChecksumCalculation: config.RequestChecksumCalculation,
 	})
 	if err != nil {

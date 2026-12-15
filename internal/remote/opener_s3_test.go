@@ -210,7 +210,7 @@ func TestS3Opener_OpenBucketURL_RequestChecksumCalculation(t *testing.T) {
 		wantChecksum bool
 	}{
 		{name: "when_required sends no checksum on upload", query: "&request_checksum_calculation=when_required", wantChecksum: false},
-		{name: "default sends a checksum on upload", query: "", wantChecksum: true},
+		{name: "when_supported sends a checksum on upload", query: "&request_checksum_calculation=when_supported", wantChecksum: true},
 	}
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {

@@ -28,7 +28,7 @@ Wraps `gocloud.dev/blob` with a narrow consumer-defined surface. Exposes a `Remo
 #### Handled
 
 - URL parsing and bucket construction via a cc-port-owned `*blob.URLMux` (`buildMux` in `mux.go`). Schemes registered in one place: `file://` via the stock `&fileblob.URLOpener{}`; `s3://` via the cc-port-owned `s3Opener`.
-- The s3 opener strips s3blob-specific query parameters (`ssetype`, `kmskeyid`, `accelerate`, `use_path_style`, `s3ForcePathStyle`, `disable_https`), passes the residue to `gocloud.dev/aws.V2ConfigFromURLParams`, optionally overrides `Credentials` from `Deps`, builds an `*s3.Client` with the appropriate `s3.Options` modifiers, and finally calls `s3blob.OpenBucket`. Path components on the URL wrap the bucket via `blob.PrefixedBucket`.
+- The s3 opener strips s3blob-specific query parameters (`ssetype`, `kmskeyid`, `accelerate`, `use_path_style`, `s3ForcePathStyle`, `disable_https`), passes the residue to `gocloud.dev/aws.V2ConfigFromURLParams`, optionally overrides `Credentials` from `Deps`, builds an `*s3.Client` with the appropriate `s3.Options` modifiers, and finally calls `s3blob.OpenBucket`, forwarding the config's `RequestChecksumCalculation` into `s3blob.Options`. Path components on the URL wrap the bucket via `blob.PrefixedBucket`.
 - `gcerrors.NotFound` translation to the package's `ErrNotFound` sentinel on Open and Stat.
 - `Reader.Size()` returns the gocloud-reported content length without a separate stat call. `Source.Open` populates `View.Size` from it.
 
@@ -52,8 +52,8 @@ The s3 opener replicates inside cc-port what gocloud's stock `s3blob.URLOpener.O
 
 `remote_test.go` covers New, Open, Create, Stat, Close, ErrNotFound translation, and a file-backend round-trip via `t.TempDir()`. `stages_test.go` covers Source streaming output (Reader populated, ReaderAt nil, Size from gocloud), validation of nil Remote and empty Key, and Sink round-trip behavior.
 
-`opener_s3_test.go` covers URL-param stripping (`stripS3BlobParams`) and credential override semantics on the resolved `aws.Config` returned by `awsConfigFromURL`. The override-set test asserts `cfg.Credentials.Retrieve` returns the static values; the empty-Deps test asserts the helper preserves gocloud's default provider type.
+`opener_s3_test.go` covers URL-param stripping (`stripS3BlobParams`) and credential override semantics on the resolved `aws.Config` returned by `awsConfigFromURL`. The override-set test asserts `cfg.Credentials.Retrieve` returns the static values; the empty-Deps test asserts the helper preserves gocloud's default provider type. A third test uploads through the opener against a local `httptest` server and asserts the PUT request's checksum headers for `request_checksum_calculation=when_required` (none) and `when_supported` (present).
 
 `testing_helpers_test.go` (in `package remote_test`) exposes `newForTest`, which builds a local `*blob.URLMux` registering `mem://` and `file://` and opens the Remote through `NewWithMux`. Production never registers `mem`.
 
-S3-specific behavior (consistency, multipart-upload error paths) is not exercised in unit tests. Integration tests gated by `CC_PORT_S3_INTEGRATION_URL` cover real bucket scenarios when an operator opts in.
+Real S3 behavior (consistency, multipart-upload error paths) is not exercised in unit tests; the `httptest` upload test checks request headers only. Integration tests gated by `CC_PORT_S3_INTEGRATION_URL` cover real bucket scenarios when an operator opts in.
