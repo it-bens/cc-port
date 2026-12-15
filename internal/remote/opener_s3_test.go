@@ -2,7 +2,12 @@ package remote
 
 import (
 	"context"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/aws/aws-sdk-go-v2/credentials"
@@ -194,4 +199,60 @@ func TestS3Opener_AWSConfigFromURL_LeavesGocloudDefaultWhenDepsEmpty(t *testing.
 	// that "type matches" rules out the static-credentials override.
 	assert.IsType(t, reference.Credentials, actual.Credentials,
 		"empty Deps must leave cfg.Credentials at gocloud's default provider")
+}
+
+func TestS3Opener_OpenBucketURL_RequestChecksumCalculation(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name         string
+		query        string
+		wantChecksum bool
+	}{
+		{name: "when_required sends no checksum on upload", query: "&request_checksum_calculation=when_required", wantChecksum: false},
+		{name: "default sends a checksum on upload", query: "", wantChecksum: true},
+	}
+	for _, testCase := range tests {
+		t.Run(testCase.name, func(t *testing.T) {
+			t.Parallel()
+
+			var mutex sync.Mutex
+			var putHeaders []http.Header
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_, _ = io.Copy(io.Discard, r.Body)
+				if r.Method == http.MethodPut {
+					mutex.Lock()
+					putHeaders = append(putHeaders, r.Header.Clone())
+					mutex.Unlock()
+				}
+				w.Header().Set("ETag", `"d41d8cd98f00b204e9800998ecf8427e"`)
+				w.WriteHeader(http.StatusOK)
+			}))
+			t.Cleanup(server.Close)
+
+			endpoint := strings.TrimPrefix(server.URL, "http://")
+			bucketURL, err := url.Parse("s3://test-bucket?region=us-east-1&endpoint=" + endpoint +
+				"&hostname_immutable=true&use_path_style=true&disable_https=true" + testCase.query)
+			require.NoError(t, err)
+
+			opener := newS3Opener(Deps{Credentials: credentials.NewStaticCredentialsProvider("test-akid", "test-secret", "")})
+			bucket, err := opener.OpenBucketURL(context.Background(), bucketURL)
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, bucket.Close()) })
+
+			require.NoError(t, bucket.WriteAll(context.Background(), "object.txt", []byte("payload"), nil))
+
+			mutex.Lock()
+			defer mutex.Unlock()
+			require.Len(t, putHeaders, 1)
+			sent := false
+			for name := range putHeaders[0] {
+				lower := strings.ToLower(name)
+				if strings.HasPrefix(lower, "x-amz-checksum-") || lower == "x-amz-sdk-checksum-algorithm" || lower == "x-amz-trailer" {
+					sent = true
+				}
+			}
+			assert.Equal(t, testCase.wantChecksum, sent, "headers: %v", putHeaders[0])
+		})
+	}
 }
