@@ -7,7 +7,7 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
-    # Weekly govulncheck canary; skipped per-PR to keep review noise low.
+    # Weekly govulncheck canary; skipped per-PR so a new advisory does not fail unrelated PRs.
     - cron: "17 6 * * 1"
 
 permissions:
@@ -83,9 +83,9 @@ jobs:
 
   govulncheck:
     # Scan deps against vuln.go.dev on the weekly cron only. Per-PR runs
-    # would surface unreachable-vuln false positives and add review noise;
-    # the cron is the canary for newly disclosed advisories hitting pinned
-    # deps between pushes. workflow_dispatch re-checks a bump on demand.
+    # would fail unrelated PRs whenever a new advisory hits a vulnerable
+    # symbol the code calls; the cron is the canary for advisories
+    # disclosed between pushes. workflow_dispatch re-checks a bump on demand.
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
