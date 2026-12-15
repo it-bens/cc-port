@@ -60,9 +60,9 @@ Each stage returns its closer alongside its data; the runner walks every closer 
 
 ## Propagate errors from unwind paths
 
-Capture every error from `Close`, `restore()`, rollback, or stat-error paths and join into the caller's return via `errors.Join`. Stat errors that are not `errors.Is(err, fs.ErrNotExist)` get wrapped and returned.
+Capture every error from `Close`, `restore()`, rollback, or stat-error paths and join into the caller's return via `errors.Join`. Stat errors that are not `errors.Is(err, fs.ErrNotExist)` get wrapped and returned. Only a read-only handle may drop its close error.
 
-**Don't** write `_ = thing.Close()`. Don't treat `restore()` as `void`. Don't treat "stat errors except `NotExist`" as "no conflict" — that quietly passes permission errors through as if the destination did not exist.
+**Don't** write `_ = thing.Close()` on a handle that wrote or staged data. Don't treat `restore()` as `void`. Don't treat "stat errors except `NotExist`" as "no conflict": that quietly passes permission errors through as if the destination did not exist.
 
 ## Define a returnable error
 
@@ -82,7 +82,7 @@ When a function needs a callable, output stream, time source, randomness source,
 
 Extract now. File split when one file carries multiple concerns. New module under `internal/<name>` when logic duplicates across cmd or across modules. New pipeline stage when an existing stage chain wants the work. `WithX` wrapper when a setup-teardown pair repeats at multiple call sites. Shared primitive in `internal/fsutil`, `internal/rewrite`, `internal/scan` when a stdlib pattern is being reimplemented inline.
 
-**Don't** keep adding to one file because the diff is smaller. Don't reimplement a wrapped pattern inline because "extracting can come later". cc-port optimises every change for the cleanest end state, not the smallest diff (`CLAUDE.local.md`).
+**Don't** keep adding to one file because the diff is smaller. Don't reimplement a wrapped pattern inline because "extracting can come later". cc-port optimises every change for the cleanest end state, not the smallest diff.
 
 ## Cross a module boundary
 
@@ -92,7 +92,7 @@ Extract now. File split when one file carries multiple concerns. New module unde
 
 ## Hold a host-system assumption about Claude Code
 
-Pin the assumption to a fixture under `testdata/dotclaude/` or to an integration test that exercises real host behavior. Two host transformations are canonical and load-bearing: Claude Code resolves symlinks via the filesystem before encoding (`/tmp/foo` → `-private-tmp-foo` on macOS), so `claude.ResolveProjectPath` precedes `claude.EncodePath`; Claude Code's JSON emitters serialise `/` as `\/`, so path rewrites of JSON-emitter output use `rewrite.ReplacePathInBytesWithJSONEscape`. New assumptions extend the fixture set or carry an integration test in the same change.
+Pin the assumption to a fixture under `testdata/dotclaude/` or to an integration test that exercises real host behavior. Two host transformations are canonical and load-bearing: Claude Code resolves symlinks via the filesystem before encoding (`/tmp/foo` → `-private-tmp-foo` on macOS), so `tool.ResolveProjectPath` precedes `claude.EncodePath`; Claude Code's JSON emitters serialise `/` as `\/`, so path rewrites of JSON-emitter output use `rewrite.ReplacePathInBytesWithJSONEscape`. New assumptions extend the fixture set or carry an integration test in the same change.
 
 **Don't** ground a host-system claim in recall ("Claude Code probably writes…"). Don't accumulate the assumption as an inline comment in production code — the moment Claude Code's behavior shifts, the unverified comment lies.
 

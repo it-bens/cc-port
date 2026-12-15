@@ -104,7 +104,8 @@ The encoding is lossy. Distinct paths collapse to the same name:
 All encode to `-Users-x-Projects-my-project`. cc-port applies the same
 encoding and symlink resolution to user-supplied paths. The encoded name must
 match what Claude Code wrote on disk. The original path cannot be recovered
-from the encoded form.
+from the encoded form, so code never decodes an encoded name and never
+assumes one belongs to a single path.
 
 `checkEncodedDirCollision` (`move.go`) enforces the encoded-name safety check
 for `cc-port move`: it aborts before any write when old and new encode
@@ -736,6 +737,12 @@ promotion.
   `allowedTools` — are dropped from the incoming block and destination
   values for them preserved. Re-running with the same block against an
   unchanged destination is naturally idempotent.
+- Every gjson/sjson path to a project's entry in `~/.claude.json`, here and in
+  move's `RewriteUserConfig`, comes from `projectConfigPath` (`rewrite.go`),
+  which escapes the project path with `gjson.Escape`. Unescaped, a `.` in the
+  path splits it into nested keys, any of `*`, `?`, `#`, `@` or `|` makes sjson
+  silently drop a write to a key that does not exist yet, and a `*` or `?`
+  makes gjson match a sibling key.
 - `finalizeConfigGrants` runs after `finalizeConfig` and splices the opt-in
   `config-grants` entry's `allowedTools` value over the destination's, so a
   selected grants category ports the grants that the config splice alone

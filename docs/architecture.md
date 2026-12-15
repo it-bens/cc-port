@@ -37,6 +37,8 @@ cc-port/
 └── testdata/dotclaude/     Minimal ~/.claude fixture for tests
 ```
 
+No Go package is a published API. Every library package sits under `internal/`, and the only `main` packages are `cmd/cc-port` and the demo-video seeder `docs/videos/fixtures/cmd/seed-home`.
+
 Each non-trivial directory has a `README.md`. Directories with hard editing rules additionally carry an `AGENTS.md` (loaded by Claude Code via a one-line `CLAUDE.md`). The `README.md` is the developer narrative. The `AGENTS.md` is a pointer-only map into it.
 
 `internal/claude` and `internal/transport` do not exist anymore. The Claude Code adapter moved to `internal/tool/claude` and absorbed `internal/transport`'s archive-layout registry into one merged `claude.Registries` slice (see §Registry source of truth).

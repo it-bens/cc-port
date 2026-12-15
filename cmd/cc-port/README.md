@@ -212,3 +212,10 @@ after a successful one, and a case per command whose stderr (`ignoredWriterFaile
 fails only on the ignored-writer lines, asserting the command still prints its
 result and returns the render error. A dry-run `move` prints a busy database
 and a quoted cwd.
+
+`writeFixtureArchive(t)` (`fixture_archive_test.go`) builds a known-good
+Claude export archive for tests that drive an `import` command. A test that
+runs a command against a Codex home builds its tool set with
+`newTestToolSet()` (`importcmd_test.go`), which wires Codex with a no-op
+process lister. `newToolSet()` wires the Codex adapter that scans the host's
+process table.
