@@ -36,8 +36,14 @@
       "description": "Indirect updates are off by default; the govulncheck canary scans the linked binary, so a stale indirect module turns it red.",
       "matchManagers": ["gomod"],
       "matchDepTypes": ["indirect"],
-      "matchUpdateTypes": ["minor", "patch", "digest"],
       "enabled": true
+    },
+    {
+      "description": "Major updates of indirect modules stay manual. This must be a separate disable rule: the update type exists only after lookup, and Renovate skips lookup for disabled dependencies, so matchUpdateTypes on the enable rule above would never match.",
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["indirect"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
     },
     {
       "description": "libc is ccgo's runtime: its version must come from modernc.org/sqlite's go.mod, never from the tag list. Renovate's @v2 probe otherwise offers an abandoned 2024-02 branch as a major upgrade.",
