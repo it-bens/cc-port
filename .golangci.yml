@@ -54,6 +54,13 @@ linters:
         linters:
           - gosec
         text: "G703"
+      # Archive staging and Claude import create directories with dirPerm
+      # (0o755) so group/others can traverse project subdirs shared with
+      # tooling; G301 wants 0o750 or less.
+      - path: ^internal/(archive/stage|tool/claude/import)\.go$
+        linters:
+          - gosec
+        text: "G301"
   settings:
     # This block is the source of truth for package import boundaries.
     #
