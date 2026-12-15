@@ -69,6 +69,9 @@ Query parameter reference
   anonymous           "true" forces anonymous credentials.
   ssetype, kmskeyid   Server-side encryption parameters.
   accelerate          "true" for S3 Transfer Acceleration.
+  request_checksum_calculation
+                      "when_required" skips the default upload checksums
+                      that some S3-compatible endpoints reject.
 
   Full list: "go doc gocloud.dev/blob/s3blob.URLOpener" and "go doc
   gocloud.dev/aws.V2ConfigFromURLParams".`
