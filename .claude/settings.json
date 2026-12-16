@@ -1,18 +1,13 @@
 {
   "enabledPlugins": {
     "commit-message-writer@itb-ai-tools": true,
-    "software-writer@itb-ai-tools": true,
-    "superpowers-additions@itb-ai-tools": true
+    "software-writer@itb-ai-tools": true
   },
   "hooks": {
     "PostToolUse": [
       {
         "matcher": "Skill",
         "hooks": [
-          {
-            "type": "command",
-            "command": "jq --rawfile ctx \"$CLAUDE_PROJECT_DIR/.claude/hook-contexts/reviewing-plans.md\" 'if .tool_input.skill == \"superpowers-additions:reviewing-plans\" then {hookSpecificOutput: {hookEventName: \"PostToolUse\", additionalContext: $ctx}} else empty end'"
-          },
           {
             "type": "command",
             "command": "jq --rawfile ctx \"$CLAUDE_PROJECT_DIR/.claude/hook-contexts/brainstorming.md\" 'if .tool_input.skill == \"superpowers:brainstorming\" then {hookSpecificOutput: {hookEventName: \"PostToolUse\", additionalContext: $ctx}} else empty end'"
@@ -28,10 +23,6 @@
       {
         "matcher": "",
         "hooks": [
-          {
-            "type": "command",
-            "command": "jq --rawfile ctx \"$CLAUDE_PROJECT_DIR/.claude/hook-contexts/reviewing-plans.md\" 'if (.prompt // \"\" | startswith(\"/superpowers-additions:reviewing-plans\")) then {hookSpecificOutput: {hookEventName: \"UserPromptSubmit\", additionalContext: $ctx}} else empty end'"
-          },
           {
             "type": "command",
             "command": "jq --rawfile ctx \"$CLAUDE_PROJECT_DIR/.claude/hook-contexts/brainstorming.md\" 'if (.prompt // \"\" | startswith(\"/superpowers:brainstorming\")) then {hookSpecificOutput: {hookEventName: \"UserPromptSubmit\", additionalContext: $ctx}} else empty end'"
