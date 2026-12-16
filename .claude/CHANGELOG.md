@@ -33,6 +33,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## hook-contexts/reviewing-plans
 
+### v3
+
+#### Removed
+- Entire overlay and its two `jq` hook entries in `.claude/settings.json`. The `superpowers-additions@itb-ai-tools` plugin that shipped the `reviewing-plans` skill no longer exists.
+
 ### v2
 
 #### Changed

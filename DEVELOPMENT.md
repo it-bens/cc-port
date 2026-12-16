@@ -53,19 +53,9 @@ Add the marketplaces ([`it-bens/ai-tools`](https://github.com/it-bens/ai-tools) 
 /plugin marketplace add shopwareLabs/ai-coding-tools
 ```
 
-[`superpowers-additions@itb-ai-tools`](https://github.com/it-bens/ai-tools/tree/main/plugins/superpowers-additions) is required, on top of the default superpowers plugin:
+The default superpowers plugin is required.
 
-```
-/plugin install superpowers-additions@itb-ai-tools
-```
-
-[`reviewing-plans-with-opus-enforcer@itb-ai-tools`](https://github.com/it-bens/ai-tools/tree/main/plugins/reviewing-plans-with-opus-enforcer) is optional:
-
-```
-/plugin install reviewing-plans-with-opus-enforcer@itb-ai-tools
-```
-
-Other recommended plugins:
+Recommended plugins:
 
 - [`explore-with-sonnet-enforcer@itb-ai-tools`](https://github.com/it-bens/ai-tools/tree/main/plugins/explore-with-sonnet-enforcer)
 - [`native-tools-enforcer@itb-ai-tools`](https://github.com/it-bens/ai-tools/tree/main/plugins/native-tools-enforcer)
